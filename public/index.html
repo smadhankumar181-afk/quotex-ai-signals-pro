@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Quotex AI Signals Pro</title>
+<meta name="claude:search" content="Dark trading analysis dashboard with a technical-indicator signal engine (RSI, MACD, EMA, Bollinger Bands, support/resistance, candlestick patterns) for forex pairs. Shows candlestick charts, signal history and performance analytics. Runs on clearly labelled simulated demo data; no live market feed or real-money trading. Similar to a binary-options signals dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#050914;--card:rgba(255,255,255,.05);--bd:rgba(255,255,255,.1);--tx:#e6ecff;--mu:#8693b5;--up:#22ff88;--dn:#ff3b5c;--wt:#ffc83d;--ac:#4d7cff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 600px at 80% -10%,#10255a55,transparent),var(--bg);color:var(--tx);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column}
+.banner{background:#3a2a00;color:var(--wt);padding:6px 12px;font-size:12px;text-align:center;border-bottom:1px solid #5a4300}
+.app{flex:1;display:flex;min-height:0}
+nav{width:200px;padding:14px 10px;border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:4px;background:#070d1d;overflow:auto}
+.logo{font-weight:800;letter-spacing:.5px;margin:0 8px 12px;font-size:15px}.logo b{color:var(--up)}
+nav a{color:var(--mu);text-decoration:none;padding:9px 12px;border-radius:10px;transition:.2s}
+nav a:hover{background:var(--card);color:var(--tx)}nav a.on{background:linear-gradient(90deg,#1b3a8a,#0e1c45);color:#fff}
+main{flex:1;overflow:auto;padding:18px;min-width:0;animation:fi .4s}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}}
+h2{margin:0 0 14px;font-size:20px}h3{margin:0 0 8px;font-size:13px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;backdrop-filter:blur(10px);min-width:0}
+.big{font-size:24px;font-weight:700}.mu{color:var(--mu)}.up{color:var(--up)}.dn{color:var(--dn)}.wt{color:var(--wt)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:12px}
+.CALL{background:#0c3a22;color:var(--up)}.PUT{background:#44101b;color:var(--dn)}.WAIT{background:#3d3208;color:var(--wt)}
+.win{color:var(--up)}.loss{color:var(--dn)}
+select,button,input{background:#0d1530;color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font:inherit}
+button{cursor:pointer;transition:.2s}button:hover{border-color:var(--ac)}button.pri{background:var(--ac);border-color:var(--ac);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:600;font-size:12px}
+.bar{height:8px;border-radius:5px;background:#1a2447;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--up))}
+.ch{height:360px}.ch2{height:110px;margin-top:6px}
+label.t{display:flex;gap:8px;align-items:center;margin:6px 0}
+.sig{border-left:4px solid var(--wt)}.sig.CALL{border-color:var(--up);background:var(--card)}.sig.PUT{border-color:var(--dn);background:var(--card)}
+@media(max-width:760px){.app{flex-direction:column-reverse}nav{width:100%;flex-direction:row;border-right:0;border-top:1px solid var(--bd);padding:6px;gap:2px}.logo{display:none}nav a{padding:8px 9px;font-size:11px;white-space:nowrap}main{padding:12px}.ch{height:280px}}
+</style></head><body>
+<div class="banner" id="ban">Loading…</div>
+<div class="app"><nav id="nav"></nav><main id="main"></main></div>
+<script>
+addEventListener('error',e=>{const m=document.getElementById('main');if(m)m.innerHTML='<div class="card"><h2>Something went wrong</h2><p class="dn">'+String(e.message).replace(/</g,'&lt;')+'</p><button onclick="try{localStorage.removeItem(\'qasp\')}catch(x){}location.reload()">Reset &amp; reload</button></div>'});
+const PAIRS={'EUR/USD':1.0850,'GBP/USD':1.2700,'USD/JPY':151.2,'AUD/USD':.6580,'USD/CAD':1.3600,'EUR/JPY':164.0,'GBP/JPY':192.0,'USD/CHF':.8800};
+const PAGES=['dashboard','signals','charts','history','analytics','settings','about'];
+const LBL={dashboard:'Dashboard',signals:'AI Signals',charts:'Live Charts',history:'Signal History',analytics:'Analytics',settings:'Settings',about:'About'};
+const $=s=>document.querySelector(s);
+let S={min:4,auto:1,scanAll:0,v:2,pair:'EUR/USD',tf:1,thr:40,exp:5,demo:true,ind:{rsi:1,macd:1,ema:1,bb:1,sr:1,cp:1},hist:[],n:0};
+const DEF=JSON.stringify(S);
+try{const s=JSON.parse(localStorage.getItem('qasp')||'null');if(s)S=Object.assign(S,s)}catch(e){}
+if(S.v!==2){S.thr=40;S.min=4;S.auto=1;S.scanAll=0;S.v=2}
+const save=()=>{try{localStorage.setItem('qasp',JSON.stringify(S))}catch(e){}};
+// ---- DEMO DATA (simulated, never live) ----
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+let C={};const dp=p=>p>50?3:5;
+function gen(p){const base=PAIRS[p],vol=base*.0003,a=[];let c=base,t=Math.floor(Date.now()/60000)*60-400*60,dr=0;
+ for(let i=0;i<400;i++){dr=dr*.97+(rnd()-.5)*vol*.25;const o=c,cl=o+dr+(rnd()-.5)*vol,h=Math.max(o,cl)+rnd()*vol*.5,l=Math.min(o,cl)-rnd()*vol*.5;a.push({time:t,open:o,high:h,low:l,close:cl});c=cl;t+=60}return a}
+const D=C,L={};let LIVE=false,LV={},SV=[];Object.keys(PAIRS).forEach(p=>D[p]=gen(p));
+function tick(){const now=Math.floor(Date.now()/60000)*60;for(const p in C){const a=C[p],l=a[a.length-1],v=PAIRS[p]*.0001;
+ if(l.time<now){a.push({time:now,open:l.close,high:l.close,low:l.close,close:l.close});a.shift()}
+ const x=a[a.length-1];x.close+=(rnd()-.5)*v;x.high=Math.max(x.high,x.close);x.low=Math.min(x.low,x.close)}}
+function agg(p,tf){const a=C[p]||[];if(tf==1)return a.map(x=>({...x}));const m=tf*60,o=[];
+ for(const x of a){const k=Math.floor(x.time/m)*m,l=o[o.length-1];if(l&&l.time==k){l.high=Math.max(l.high,x.high);l.low=Math.min(l.low,x.low);l.close=x.close}else o.push({...x,time:k})}return o}
+// ---- INDICATORS ----
+const ema=(v,n)=>{const k=2/(n+1);let e=v[0];return v.map((x,i)=>i?e=x*k+e*(1-k):e)};
+const sma=(v,n)=>v.map((_,i)=>i<n-1?null:v.slice(i-n+1,i+1).reduce((a,b)=>a+b)/n);
+function rsi(v,n=14){const r=[null];let g=0,l=0;for(let i=1;i<v.length;i++){const d=v[i]-v[i-1];if(i<=n){g+=Math.max(d,0)/n;l+=Math.max(-d,0)/n;r.push(i<n?null:100-100/(1+g/(l||1e-9)))}else{g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;r.push(100-100/(1+g/(l||1e-9)))}}return r}
+function macd(v){const a=ema(v,12),b=ema(v,26),m=a.map((x,i)=>x-b[i]),s=ema(m,9);return{m,s,h:m.map((x,i)=>x-s[i])}}
+function boll(v,n=20){const s=sma(v,n);return s.map((m,i)=>{if(m==null)return null;const w=v.slice(i-n+1,i+1),sd=Math.sqrt(w.reduce((a,x)=>a+(x-m)**2,0)/n);return{u:m+2*sd,m,l:m-2*sd}})}
+function sr(c){const w=c.slice(-60);return{res:Math.max(...w.map(x=>x.high)),sup:Math.min(...w.map(x=>x.low))}}
+function pattern(c){const a=c[c.length-2],b=c[c.length-1],body=Math.abs(b.close-b.open),rng=b.high-b.low||1e-9;
+ if(a.close<a.open&&b.close>b.open&&b.close>a.open&&b.open<a.close)return['Bullish engulfing',1];
+ if(a.close>a.open&&b.close<b.open&&b.close<a.open&&b.open>a.close)return['Bearish engulfing',-1];
+ if(body/rng<.1)return['Doji',0];return['None',0]}
+// ---- SIGNAL ENGINE ----
+function analyze(p,tf){const c=agg(p,tf);if(c.length<60)return{type:'WAIT',conf:0,why:['Insufficient data (need 60+ candles)'],price:null};const rw=C[p]||[];if(LIVE&&Date.now()/1000-rw[rw.length-1].time>600)return{type:'WAIT',conf:0,why:['Stale data: market closed or feed delayed'],price:rw[rw.length-1].close,trend:'–',vol:'–'};
+ const v=c.map(x=>x.close),px=v[v.length-1],i=v.length-1,I=S.ind;let sc=0,why=[];
+ const e9=ema(v,9),e21=ema(v,21),R=rsi(v),M=macd(v),B=boll(v),L=sr(c),P=pattern(c),s50=sma(v,50);
+ const trend=e9[i]>e21[i]&&px>s50[i]?'Bullish':e9[i]<e21[i]&&px<s50[i]?'Bearish':'Sideways';
+ if(I.ema){const d=e9[i]>e21[i]?1:-1;sc+=2*d;why.push(`EMA9 ${d>0?'above':'below'} EMA21 (${d>0?'+':'-'}2)`)}
+ if(I.rsi){const r=R[i];let d=r<30?2:r>70?-2:r<45?1:r>55?-1:0;sc+=d;why.push(`RSI ${r.toFixed(1)} (${d>=0?'+':''}${d})`)}
+ if(I.macd){const d=M.h[i]>0&&M.h[i]>M.h[i-1]?2:M.h[i]<0&&M.h[i]<M.h[i-1]?-2:0;sc+=d;why.push(`MACD hist ${M.h[i]>0?'positive':'negative'} (${d>=0?'+':''}${d})`)}
+ if(I.bb&&B[i]){const d=px<B[i].l?2:px>B[i].u?-2:0;sc+=d;why.push(`Bollinger ${d>0?'below lower':d<0?'above upper':'inside bands'} (${d>=0?'+':''}${d})`)}
+ if(I.sr){const rg=L.res-L.sup||1e-9,d=(px-L.sup)/rg<.1?1:(L.res-px)/rg<.1?-1:0;sc+=d;why.push(`${d>0?'Near support':d<0?'Near resistance':'Mid-range'} (${d>=0?'+':''}${d})`)}
+ if(I.cp){sc+=P[1];why.push(`Pattern: ${P[0]}`)}
+ const atr=c.slice(-14).reduce((a,x)=>a+x.high-x.low,0)/14,vp=atr/px*100;
+ const mx=2*(I.ema+I.rsi+I.macd+I.bb)+I.sr+I.cp||1;let type=sc>=S.min?'CALL':sc<=-S.min?'PUT':'WAIT',conf=Math.round(100*Math.abs(sc)/mx);
+ if(conf<S.thr)type='WAIT';
+ return{type,conf,why,price:px,trend,rsi:R[i],vol:vp<.02?'Low':vp<.05?'Medium':'High',L,e9,e21,R,M,B}}
+// ---- SIGNAL LOG ----
+function record(p){const a=analyze(p,S.tf);if(a.type=='WAIT')return null;const t=Date.now(),g={id:'DEMO-'+(++S.n),pair:p,type:a.type,entry:a.price,t,exp:t+S.exp*60000,res:'pending',conf:a.conf,demo:true};S.hist.unshift(g);S.hist=S.hist.slice(0,500);save();return g}
+function resolve(){let ch=0;for(const g of S.hist)if(g.res=='pending'&&Date.now()>=g.exp){const a=D[g.pair],px=a[a.length-1].close;g.close=px;g.res=px==g.entry?'tie':(px>g.entry)==(g.type=='CALL')?'win':'loss';ch=1}if(ch)save()}
+const f=(p,x)=>x==null?'–':x.toFixed(dp(PAIRS[p]));const tm=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const pairSel=(id)=>`<select id="${id}">${Object.keys(PAIRS).map(p=>`<option ${p==S.pair?'selected':''}>${p}</option>`).join('')}</select>`;
+const tfSel=id=>`<select id="${id}">${[1,5,15,30].map(t=>`<option value="${t}" ${t==S.tf?'selected':''}>${t}m</option>`).join('')}</select>`;
+const stats=(h)=>{const d=h.filter(g=>g.res=='win'||g.res=='loss'),w=d.filter(g=>g.res=='win').length;return{n:d.length,w,l:d.length-w,r:d.length?(w/d.length*100).toFixed(1)+'%':'N/A'}};
+// ---- LIVE DATA LAYER ----
+const esc=s=>String(s).replace(/[<>&"]/g,'');
+const ALL=()=>[...SV,...S.hist].sort((a,b)=>b.t-a.t);
+async function load(p){try{const r=await fetch('/api/candles?pair='+encodeURIComponent(p)),j=await r.json();if(!r.ok)throw new Error(j.error||'HTTP '+r.status);
+ if(!Array.isArray(j.candles)||j.candles.length<60||!j.candles.every(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite)))throw new Error('Invalid data from server');
+ L[p]=j.candles;LV={at:j.fetchedAt};if(!LIVE){LIVE=true;C=L}return true}catch(e){LV.err=LIVE||!(e instanceof SyntaxError)?e.message:'no data server reachable; open the site through the Node server for live data';return false}}
+async function loadSV(){try{const r=await fetch('/api/signals');if(r.ok)SV=(await r.json()).signals||[]}catch(e){}}
+const post=async(p,a)=>{try{const r=await fetch('/api/signals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair:p,type:a.type,conf:a.conf,exp:S.exp,tf:S.tf})}),j=await r.json();return{ok:r.ok,...j}}catch(e){return{ok:false,error:'Network error'}}};
+async function liveGen(){const a=analyze(S.pair,S.tf);let m='WAIT: nothing recorded.';if(a.type!='WAIT'){const r=await post(S.pair,a);m=r.ok?'Recorded live signal '+r.id+'. The server verifies it at expiry.':'Not recorded: '+esc(r.error)}await loadSV();document.getElementById('sg').innerHTML=sigCard(S.pair,a)+'<p class="wt">'+m+'</p>'}
+function setBanner(){const b=$('#ban');if(LIVE){b.style.cssText='background:#052a18;color:#22ff88;border-color:#0c5a34';b.textContent='● LIVE regular-market data (Twelve Data) · updated '+(LV.at?new Date(LV.at).toLocaleTimeString():'–')+(LV.err?' · last refresh failed: '+LV.err:'')+' · analysis only, no trades placed, no guaranteed profit'}else{b.style.cssText='';b.textContent='⚠ DEMO MODE: simulated prices and signals'+(LV.err?' ('+LV.err+')':'')+'. No real-money trading is performed.'}}
+function refreshView(){if(cur=='charts'){chartsRef&&chartsRef.upd();return}if(/SELECT|INPUT/.test(document.activeElement.tagName))return;
+ if(cur=='history'){const e=document.getElementById('fp');e&&e.onchange&&e.onchange()}else if(cur=='dashboard'||cur=='analytics')show(cur)}
+async function cycle(){const ps=S.scanAll?Object.keys(PAIRS):[S.pair];for(const p of ps){if(!await load(p))break;if(S.auto){const a=analyze(p,S.tf);if(a.type!='WAIT')await post(p,a)}}await loadSV();setBanner();refreshView()}
+// ---- PAGES ----
+let chartsRef=null,cur='dashboard';
+const sigCard=(p,a)=>`<div class="card sig ${a.type}"><div class="row" style="justify-content:space-between"><b>${p}</b><span class="pill ${a.type}">${a.type=='CALL'?'🟢 CALL (UP)':a.type=='PUT'?'🔴 PUT (DOWN)':'🟡 WAIT (NO TRADE)'}</span></div>
+<div class="grid" style="margin:8px 0"><div><h3>Entry</h3>${f(p,a.price)}</div><div><h3>Generated</h3>${new Date().toLocaleTimeString()}</div><div><h3>Expiry</h3>${S.exp} min</div><div><h3>Confidence (rule agreement)</h3>${a.conf}%</div></div>
+<div class="bar"><i style="width:${a.conf}%"></i></div><h3 style="margin-top:10px">Technical analysis</h3><div class="mu">${a.why.join(' · ')}</div><div style="margin-top:6px">${LIVE?'<span class="pill CALL">LIVE DATA</span>':'<span class="pill WAIT">DEMO DATA</span>'} <span class="mu">Rule-agreement score, not a win probability. Not financial advice.</span></div></div>`;
+const P={
+dashboard(){const a=analyze(S.pair,S.tf),h=LIVE?SV:S.hist,d=stats(h),v=stats(SV),pend=h.filter(g=>g.res=='pending').length,px=a.price;
+ return`<h2>Dashboard</h2><div class="row">${pairSel('pp')}<span class="mu">Timeframe ${S.tf}m</span></div>
+<div class="grid"><div class="card"><h3>AI Engine</h3><div class="big up">● Online</div><span class="mu">Local indicator engine</span></div>
+<div class="card"><h3>Market Status</h3>${LIVE?'<div class="big up">● Live</div><span class="mu">Twelve Data · 1-min refresh</span>':'<div class="big wt">Simulated</div><span class="mu">'+esc(LV.err||'No live feed')+'</span>'}</div>
+<div class="card"><h3>${S.pair}</h3><div class="big">${f(S.pair,px)}</div><span class="mu">${LIVE?'Live price · data '+(LV.at?new Date(LV.at).toLocaleTimeString():'–'):'Demo price · '+new Date().toLocaleTimeString()}</span></div>
+<div class="card"><h3>Trend</h3><div class="big ${a.trend=='Bullish'?'up':a.trend=='Bearish'?'dn':'wt'}">${a.trend||'–'}</div><span class="mu">Vol: ${a.vol||'–'}</span></div></div>
+${sigCard(S.pair,a)}<div class="grid" style="margin-top:12px"><div class="card"><h3>Total ${LIVE?'live':'demo'} signals</h3><div class="big">${h.length}</div><span class="mu">${pend} pending</span></div>
+<div class="card"><h3>${LIVE?'Verified':'Demo'} wins</h3><div class="big up">${d.w}</div></div><div class="card"><h3>${LIVE?'Verified':'Demo'} losses</h3><div class="big dn">${d.l}</div></div>
+<div class="card"><h3>Verified accuracy</h3><div class="big">${v.r}</div><span class="mu">${v.n} verified signal${v.n==1?'':'s'}${v.n&&v.n<30?' · small sample':''}</span></div></div>`},
+signals(){const a=analyze(S.pair,S.tf);return`<h2>AI Signals</h2><div class="row">${pairSel('pp')}${tfSel('tt')}<button class="pri" id="gen">Generate & record ${LIVE?'live':'demo'} signal</button><button id="scan">Scan all pairs</button></div><div id="sg">${sigCard(S.pair,a)}</div><div id="scr" class="grid" style="margin-top:12px"></div>`},
+charts(){return`<h2>Live Charts ${LIVE?'<span class="pill CALL">LIVE DATA</span>':'<span class="pill WAIT">DEMO DATA</span>'}</h2><div class="row">${pairSel('pp')}${tfSel('tt')}</div><div class="card"><div id="c1" class="ch"></div><div id="c2" class="ch2"></div><div id="c3" class="ch2"></div></div><div id="an" style="margin-top:12px"></div><p class="mu">Candles, EMA 9 (blue) / EMA 21 (orange), support/resistance lines, RSI and MACD. ${LIVE?'Source: Twelve Data, refreshed every minute; analysis updates automatically.':'Simulated prices.'}</p>`},
+history(){return`<h2>Signal History</h2><div class="row"><select id="fp"><option value="all">All periods</option><option value="0">Today</option><option value="1">Yesterday</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select><select id="fc"><option value="">All pairs</option>${Object.keys(PAIRS).map(p=>`<option>${p}</option>`).join('')}</select><select id="fd"><option value="">CALL + PUT</option><option>CALL</option><option>PUT</option></select><button id="clr">Clear demo history</button></div><div class="card tw" id="ht"></div>`},
+analytics(){const h=SV,d=stats(S.hist),v=stats(SV),pr=Object.keys(PAIRS).map(p=>[p,stats(h.filter(g=>g.pair==p))]);
+ const per=(days)=>stats(h.filter(g=>Date.now()-g.t<days*864e5)),day=[...Array(7)].map((_,i)=>{const s=new Date();s.setHours(0,0,0,0);s.setDate(s.getDate()-i);const e=s.getTime()+864e5;return[s.toLocaleDateString([], {weekday:'short',day:'numeric'}),stats(h.filter(g=>g.t>=s.getTime()&&g.t<e))]});
+ const row=(n,s)=>`<tr><td>${n}</td><td>${s.n}</td><td class="up">${s.w}</td><td class="dn">${s.l}</td><td>${s.r}</td><td style="width:30%"><div class="bar"><i style="width:${s.n?s.w/s.n*100:0}%"></i></div></td></tr>`;
+ const T=(t)=>`<div class="card tw" style="margin-bottom:12px"><h3>${t[0]}</h3><table><tr><th>${t[1]}</th><th>Total</th><th>Wins</th><th>Losses</th><th>Win rate</th><th></th></tr>${t[2]}</table></div>`;
+ return`<h2>Performance Analytics</h2><div class="grid"><div class="card"><h3>Verified signals</h3><div class="big">${v.n}</div><span class="mu">${v.w}W / ${v.l}L · win rate ${v.r}${v.n<30?' (small sample, not meaningful yet)':''}</span></div><div class="card"><h3>Demo signals (resolved)</h3><div class="big">${d.n}</div><span class="mu">${d.w}W / ${d.l}L · ${d.r}</span></div></div>
+<p class="mu">Verified = live signals whose outcome the server checked against the provider's candle close at expiry. Demo results are simulated and only appear in the card above. Past results don't guarantee future ones.</p>
+${T(['Verified · by pair','Pair',pr.map(x=>row(...x)).join('')])}${T(['Verified · daily','Day',day.map(x=>row(...x)).join('')])}${T(['Verified · weekly & monthly','Period',row('Last 7 days',per(7))+row('Last 30 days',per(30))])}`},
+settings(){const I=S.ind,t=(k,n)=>`<label class="t"><input type="checkbox" data-i="${k}" ${I[k]?'checked':''}>${n}</label>`;
+ return`<h2>AI Settings</h2><div class="grid"><div class="card"><h3>Currency pair</h3>${pairSel('pp')}<h3 style="margin-top:12px">Analysis timeframe</h3>${tfSel('tt')}<h3 style="margin-top:12px">Signal expiry</h3><select id="ex">${[1,2,5,10,15].map(x=>`<option value="${x}" ${x==S.exp?'selected':''}>${x} min</option>`).join('')}</select></div>
+<div class="card"><h3>Indicators</h3>${t('rsi','RSI')}${t('macd','MACD')}${t('ema','EMA 9 / 21')}${t('bb','Bollinger Bands')}${t('sr','Support & resistance')}${t('cp','Candlestick patterns')}</div>
+<div class="card"><h3>Confidence threshold: <span id="tv">${S.thr}</span>%</h3><input type="range" id="th" min="50" max="95" value="${S.thr}" style="width:100%"><h3 style="margin-top:14px">Data mode</h3><div class="mu">${LIVE?'Live data connected':'Demo mode: no live API reachable'}</div><h3 style="margin-top:12px">Min. rule score: <span id="mv">${S.min}</span> pts</h3><input type="range" id="mn" min="2" max="8" value="${S.min}" style="width:100%"><label class="t"><input type="checkbox" id="au" ${S.auto?'checked':''}>Auto-record signals every mi
